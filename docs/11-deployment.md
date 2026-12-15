@@ -632,13 +632,9 @@ services:
 
 ### External PostgreSQL
 
-```bash
-# In .env
-DATABASE_URL=postgresql://username:password@db.example.com:5432/skyspy
+SkySpy can use PostgreSQL 16 with PostGIS and pgvector on another host. Create the database, have an administrator enable the `postgis` and `vector` extensions, and give SkySpy a dedicated database role that can run migrations. Allow the SkySpy host to connect over a private network.
 
-# Remove postgres service from docker-compose
-docker compose up -d api celery-worker celery-beat redis
-```
+The root Compose file sets `DATABASE_URL` directly on each database client. For an external deployment, set the remote connection URL on the API, both Celery workers, Celery Beat, and the ACARS listener if enabled. Remove their dependencies on the bundled `postgres` service and omit that service from the deployment. Setting `DATABASE_URL` in `.env` alone has no effect on the stock Compose configuration.
 
 ### Database Migrations
 
@@ -844,6 +840,33 @@ sudo systemctl status certbot.timer
 | **Hardware** | Raspberry Pi 5 (8GB) | Raspberry Pi 4 (4GB) |
 | **Storage** | NVMe SSD | 32GB+ high-speed SD card |
 | **OS** | Raspberry Pi OS Lite (64-bit) | Ubuntu Server 24.04 |
+
+### SkySpy and a USB receiver on the same Pi
+
+Install Docker with the Compose plugin on 64-bit Raspberry Pi OS, connect the 1090 MHz RTL-SDR receiver, and prepare `.env` from `.env.example`. Follow the [production environment settings](#2-configure-environment-variables) for credentials and web access. Set `FEEDER_LAT` and `FEEDER_LON` to the antenna coordinates and add `FEEDER_ALT_M` with the antenna's elevation in meters above sea level. If several RTL-SDR devices are connected, set `ADSB_SDR_SERIAL` to the serial number of the 1090 MHz receiver. Use a single decoder for that USB device.
+
+Keep Docker's data directory on an SSD so the bundled PostgreSQL volume is on the SSD. For PostgreSQL on a different host, see [External PostgreSQL](#external-postgresql).
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.pi.yml config --quiet
+docker compose -f docker-compose.yml -f docker-compose.pi.yml up -d
+```
+
+The Pi override directs SkySpy's JSON poller to `http://ultrafeeder/data/aircraft.json` on the shared Docker network. The receiver's HTTP interface is available on the Pi at `http://127.0.0.1:8080` by default. To view tar1090 from another computer, forward it with `ssh -L 8080:127.0.0.1:8080 user@pi` and open `http://localhost:8080` on that computer.
+
+```bash
+# Run on the Pi. Look for live aircraft and an updating message count.
+curl -fsS http://127.0.0.1:8080/data/aircraft.json
+docker compose -f docker-compose.yml -f docker-compose.pi.yml logs --tail=50 ultrafeeder celery-worker-realtime
+```
+
+To share with adsb.lol, generate a station UUID once with `cat /proc/sys/kernel/random/uuid`. Keep it in the connector setting in `.env` across restarts and rebuilds.
+
+```dotenv
+ULTRAFEEDER_CONFIG=adsb,in.adsb.lol,30004,beast_reduce_plus_out,uuid=YOUR-STATION-UUID
+```
+
+Run the same `up -d` command to apply the change. Verify the station on [adsb.lol](https://www.adsb.lol/receiver) from the Pi's internet connection. This connector uploads receiver observations. SkySpy continues to read its positions from the Pi. Authenticated polling of the aggregated network requires separate SkySpy support.
 
 ### 1. Installation
 

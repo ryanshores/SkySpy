@@ -1,0 +1,46 @@
+# Use with docker-compose.yml on the Pi hosting the USB receiver.
+x-local-aircraft-source: &local-aircraft-source
+  ULTRAFEEDER_HOST: ultrafeeder
+  ULTRAFEEDER_PORT: "80"
+  AIRCRAFT_STREAM_ENABLED: "False"
+
+services:
+  ultrafeeder:
+    image: ghcr.io/sdr-enthusiasts/docker-adsb-ultrafeeder:latest
+    restart: unless-stopped
+    device_cgroup_rules:
+      - "c 189:* rwm"
+    environment:
+      TZ: ${TZ:-UTC}
+      READSB_DEVICE_TYPE: rtlsdr
+      READSB_RTLSDR_DEVICE: ${ADSB_SDR_SERIAL:-}
+      READSB_GAIN: auto
+      READSB_LAT: ${FEEDER_LAT:?Set FEEDER_LAT to the antenna latitude}
+      READSB_LON: ${FEEDER_LON:?Set FEEDER_LON to the antenna longitude}
+      READSB_ALT: ${FEEDER_ALT_M:?Set FEEDER_ALT_M to the antenna elevation in meters}m
+      ULTRAFEEDER_CONFIG: ${ULTRAFEEDER_CONFIG:-}
+    ports:
+      - "127.0.0.1:${ULTRAFEEDER_PORT_EXTERNAL:-8080}:80"
+    volumes:
+      - type: bind
+        source: /dev/bus/usb
+        target: /dev/bus/usb
+        bind:
+          create_host_path: false
+      - ultrafeeder_stats:/var/lib/collectd
+    tmpfs:
+      - /run:exec,size=256M
+    networks:
+      - skyspy-network
+
+  api:
+    environment: *local-aircraft-source
+
+  celery-worker:
+    environment: *local-aircraft-source
+
+  celery-worker-realtime:
+    environment: *local-aircraft-source
+
+volumes:
+  ultrafeeder_stats:
