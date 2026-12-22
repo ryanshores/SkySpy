@@ -868,6 +868,26 @@ ULTRAFEEDER_CONFIG=adsb,in.adsb.lol,30004,beast_reduce_plus_out,uuid=YOUR-STATIO
 
 Run the same `up -d` command to apply the change. Verify the station on [adsb.lol](https://www.adsb.lol/receiver) from the Pi's internet connection. This connector uploads receiver observations. SkySpy continues to read its positions from the Pi. Authenticated polling of the aggregated network requires separate SkySpy support.
 
+### Prebuilt images and LAN access on the Pi
+
+Load or pull the ARM64 SkySpy image and the combined PostGIS and pgvector image on the Pi. Tag the database image `skyspy-postgres:pg16-postgis`. Set `SKYSPY_PI_IMAGE` in `.env` to the loaded SkySpy image tag, or tag the image `skyspy:pi`. The `docker-compose.pi-host.yml` overlay uses those images and publishes the web port on the Pi's IPv4 interfaces. Set `SKYSPY_PI_BIND_IP` to a specific address to select one interface. Keep `.env` on the Pi with its installation credentials.
+
+For direct access, include the Pi's LAN hostname or IP in `ALLOWED_HOSTS` and its full browser origin in `CORS_ALLOWED_ORIGINS`. Keep the loopback entries for local health checks. The following uses the default `API_PORT` with a Pi named `pi.local`.
+
+```dotenv
+ALLOWED_HOSTS=localhost,127.0.0.1,pi.local
+CORS_ALLOWED_ORIGINS=http://localhost:8000,http://127.0.0.1:8000,http://pi.local:8000
+SECURE_SSL_REDIRECT=False
+```
+
+Run `sh /srv/skyspy/start-server.sh` to start the API, workers, Redis, and PostgreSQL before configuring the radio. The script uses the directory where it is installed and allows time for the database to initialize on USB storage. Open `http://pi.local:8000/` from a LAN device.
+
+Once the antenna location is configured, add the receiver overlay to the same deployment and start the full stack from the project directory.
+
+```bash
+docker compose -p skyspy -f docker-compose.yml -f docker-compose.pi-host.yml -f docker-compose.pi.yml up -d --no-build
+```
+
 ### 1. Installation
 
 ```bash

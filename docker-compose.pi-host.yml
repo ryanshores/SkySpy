@@ -1,0 +1,22 @@
+# Load the ARM64 SkySpy and database images on the Pi before using this file.
+x-skyspy-image: &skyspy-image
+  image: ${SKYSPY_PI_IMAGE:-skyspy:pi}
+  pull_policy: never
+  build: !reset null
+
+services:
+  api:
+    <<: *skyspy-image
+    ports: !override
+      - "${SKYSPY_PI_BIND_IP:-0.0.0.0}:${API_PORT:-8000}:8000"
+  celery-worker:
+    <<: *skyspy-image
+  celery-worker-realtime:
+    <<: *skyspy-image
+  celery-beat:
+    <<: *skyspy-image
+  acars-listener:
+    <<: *skyspy-image
+  postgres:
+    pull_policy: never
+    build: !reset null
