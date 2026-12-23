@@ -12,8 +12,7 @@ COPY ./web/public/ ./public/
 
 COPY ./web/src/ ./src/
 
-ARG VITE_CARTO_API_KEY=
-RUN VITE_CARTO_API_KEY="$VITE_CARTO_API_KEY" npm run build
+RUN npm run build
 
 # Build libacars in a separate stage
 FROM debian:bookworm-slim AS libacars-builder

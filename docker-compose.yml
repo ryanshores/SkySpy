@@ -73,13 +73,12 @@ services:
     build:
       context: ./
       dockerfile: Dockerfile
-      args:
-        VITE_CARTO_API_KEY: ${VITE_CARTO_API_KEY:-}
     container_name: skyspy-api
     restart: unless-stopped
     ports:
       - "${API_PORT:-8000}:8000"
     environment:
+      VITE_CARTO_API_KEY: ${VITE_CARTO_API_KEY:-}
       # Django
       DEBUG: ${DEBUG:-False}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-your-secret-key-change-in-production}

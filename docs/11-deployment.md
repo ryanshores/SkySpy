@@ -520,6 +520,10 @@ docker compose exec api python manage.py sync_celery_tasks
 |----------|----------|---------|-------------|
 | `REDIS_URL` | Optional | `redis://redis:6379/0` | Redis connection URL |
 
+### Map tiles
+
+Set `VITE_CARTO_API_KEY` in the Django API container environment to configure the CARTO browser key on a published image. Recreate the API container after changing the value. For standalone Vite builds, set the same variable when running `npm run build`.
+
 ### ADS-B Sources
 
 | Variable | Required | Default | Description |

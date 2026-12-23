@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cartoTileUrl } from './basemap';
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  document.querySelector('meta[name="skyspy-carto-key"]')?.remove();
+  vi.unstubAllEnvs();
+});
 
 describe('cartoTileUrl', () => {
   it('preserves the existing tile URL when no key is configured', () => {
@@ -21,5 +24,15 @@ describe('cartoTileUrl', () => {
   it('omits the query parameter for a whitespace-only key', () => {
     vi.stubEnv('VITE_CARTO_API_KEY', '   ');
     expect(cartoTileUrl()).not.toContain('?');
+  });
+
+  it('prefers the key served at runtime over the standalone build key', () => {
+    vi.stubEnv('VITE_CARTO_API_KEY', 'build-key');
+    const meta = document.createElement('meta');
+    meta.name = 'skyspy-carto-key';
+    meta.content = ' runtime+key ';
+    document.head.append(meta);
+
+    expect(cartoTileUrl()).toContain('?key=runtime%2Bkey');
   });
 });

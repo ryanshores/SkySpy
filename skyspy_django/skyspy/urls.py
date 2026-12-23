@@ -10,6 +10,8 @@ from django.conf import settings
 from django.contrib import admin
 from django.http import HttpResponse
 from django.urls import include, path, re_path
+from django.utils.cache import add_never_cache_headers
+from django.utils.html import format_html
 from drf_spectacular.views import (
     SpectacularAPIView,
     SpectacularRedocView,
@@ -33,7 +35,14 @@ def serve_frontend(request):
     for index_path in locations:
         if index_path and os.path.exists(index_path):
             with open(index_path) as f:
-                return HttpResponse(f.read(), content_type="text/html")
+                html = f.read()
+            carto_key = os.environ.get("VITE_CARTO_API_KEY", "").strip()
+            if carto_key:
+                meta = format_html('<meta name="skyspy-carto-key" content="{}">', carto_key)
+                html = html.replace("</head>", f"{meta}\n</head>", 1)
+            response = HttpResponse(html, content_type="text/html")
+            add_never_cache_headers(response)
+            return response
 
     return HttpResponse("Frontend not found. Checked: " + ", ".join(str(p) for p in locations if p), status=404)
 

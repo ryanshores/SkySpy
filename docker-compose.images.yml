@@ -3,8 +3,6 @@ services:
     image: ${SKYSPY_IMAGE:-skyspy:latest}
     build:
       context: .
-      args:
-        VITE_CARTO_API_KEY: ${VITE_CARTO_API_KEY:-}
   skyspy-postgres:
     image: ${SKYSPY_DB_IMAGE:-skyspy-postgres:latest}
     build: docker/postgres
