@@ -191,9 +191,15 @@ def poll_aircraft(self):
 
         # Tag non-ICAO (~) duplicates against real ICAO tracks (same helper as
         # the stream path) so poll-sourced data behaves identically.
-        from skyspy.tasks.aircraft_stream import annotate_ghosts
+        from skyspy.tasks.aircraft_stream import annotate_ghosts, buffer_aircraft_positions
 
         annotate_ghosts(aircraft_list)
+
+        # Snapshots repeat old positions. Sample once per storage interval and
+        # skip coordinates older than that interval.
+        interval = max(1, settings.DB_STORE_INTERVAL)
+        if aircraft_list and cache.add("poll_position_sample", True, timeout=interval):
+            buffer_aircraft_positions([ac for ac in aircraft_list if (ac.get("seen_pos") or 0) < interval])
 
         # Update cache
         cache.set("current_aircraft", aircraft_list, timeout=30)

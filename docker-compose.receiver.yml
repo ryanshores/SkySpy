@@ -1,0 +1,42 @@
+name: skyspy
+services:
+  ultrafeeder:
+    image: ghcr.io/sdr-enthusiasts/docker-adsb-ultrafeeder:latest
+    restart: unless-stopped
+    logging:
+      driver: journald
+    device_cgroup_rules:
+      - "c 189:* rwm"
+    environment:
+      TZ: ${TZ:-UTC}
+      READSB_DEVICE_TYPE: rtlsdr
+      READSB_RTLSDR_DEVICE: ${ADSB_SDR_SERIAL:?Set ADSB_SDR_SERIAL}
+      READSB_GAIN: auto
+      GRAPHS1090_DISABLE: "true"
+      UPDATE_TAR1090: "false"
+      TAR1090_HISTORY_DISABLE: "true"
+      TAR1090_ENABLE_AC_DB: "false"
+      READSB_ENABLE_HEATMAP: "false"
+      READSB_LAT: ${FEEDER_LAT:?Set FEEDER_LAT to the antenna latitude}
+      READSB_LON: ${FEEDER_LON:?Set FEEDER_LON to the antenna longitude}
+      READSB_ALT: ${FEEDER_ALT_M:+${FEEDER_ALT_M}m}
+      ULTRAFEEDER_CONFIG: ${ULTRAFEEDER_CONFIG:-}
+    ports:
+      - "${RECEIVER_BIND_IP:-127.0.0.1}:${ULTRAFEEDER_PORT_EXTERNAL:-8080}:80"
+    volumes:
+      - type: bind
+        source: /dev/bus/usb
+        target: /dev/bus/usb
+        bind:
+          create_host_path: false
+    tmpfs:
+      - /run:exec,size=256M
+      - /var/globe_history:size=64M
+      - /var/lib/collectd:size=16M
+    networks:
+      - skyspy-network
+
+networks:
+  skyspy-network:
+    name: skyspy-network
+    driver: bridge

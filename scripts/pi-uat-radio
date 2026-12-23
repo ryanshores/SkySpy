@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+case "${1:-}" in
+  sdrpp)
+    config="$(dirname -- "${BASH_SOURCE[0]}")/.env"
+    serial=$(sed -n 's/^UAT_SDR_SERIAL=//p' "$config")
+    : "${serial:?Set UAT_SDR_SERIAL in $config}"
+    if ss -Hlt 'sport = :1234' | read -r _; then
+      echo 'TCP port 1234 is already in use.' >&2
+      exit 1
+    fi
+    command -v rtl_tcp >/dev/null
+    was_running=$(docker ps -q --filter 'name=^/skyspy-dump978-1$')
+    if [[ -n $was_running ]]; then
+      docker stop "$was_running" >/dev/null
+    fi
+    rtl_tcp -a 127.0.0.1 -p 1234 -d "$serial" &
+    radio_pid=$!
+    cleanup() {
+      if kill -TERM "$radio_pid" 2>/dev/null; then
+        sleep 1
+        kill -KILL "$radio_pid" 2>/dev/null || true
+      fi
+      wait "$radio_pid" 2>/dev/null || true
+      if [[ -n $was_running ]]; then
+        docker start "$was_running" >/dev/null
+      fi
+    }
+    trap cleanup EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM HUP
+    wait "$radio_pid"
+    ;;
+  uat)
+    if ss -Hlt 'sport = :1234' | read -r _; then
+      echo 'Disconnect SDR++ and close the SSH session running pi-uat-radio sdrpp first.' >&2
+      exit 1
+    fi
+    docker start skyspy-dump978-1
+    ;;
+  *)
+    echo "Usage: $0 {sdrpp|uat}" >&2
+    exit 2
+    ;;
+esac

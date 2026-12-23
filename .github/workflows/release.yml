@@ -86,7 +86,7 @@ jobs:
       postgres:
         # Combined PostGIS + pgvector image, published by the CI workflow's
         # build-db-image job (docker/postgres/Dockerfile).
-        image: ghcr.io/cha0s-corp/skyspy-postgres:pg16-postgis
+        image: ghcr.io/${{ github.repository_owner }}/skyspy-postgres:pg16-postgis
         credentials:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
@@ -289,12 +289,13 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}${{ matrix.image-suffix }}
+          flavor: latest=false
           tags: |
             type=raw,value=${{ needs.validate.outputs.version_tag }}
             type=raw,value=${{ needs.validate.outputs.version }}
             type=semver,pattern={{major}}.{{minor}},value=${{ needs.validate.outputs.version_tag }}
             type=semver,pattern={{major}},value=${{ needs.validate.outputs.version_tag }}
-            type=raw,value=latest,enable=${{ github.event.inputs.prerelease == 'false' }}
+            type=raw,value=latest,enable=${{ matrix.image-suffix != '' && github.event.inputs.prerelease == 'false' }}
 
       - name: Build and push
         id: build

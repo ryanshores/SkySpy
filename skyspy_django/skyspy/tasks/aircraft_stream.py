@@ -777,6 +777,11 @@ def update_state_and_broadcast(batch: list[dict], full_snapshot: bool = True):
         else:
             _previous_icaos |= current_icaos
 
+    buffer_aircraft_positions(batch)
+
+
+def buffer_aircraft_positions(batch: list[dict]):
+    """Hand positions from either receiver path to the scheduled database writer."""
     # Buffer for database write (non-blocking append). Count overflow discards
     # (deque drops the oldest silently at maxlen) so the flush task can warn.
     global _db_buffer_dropped

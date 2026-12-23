@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Run as the Pi user with Docker access and a lingering systemd user manager.
+set -euo pipefail
+exec 9>"${XDG_RUNTIME_DIR:?}/skyspy-radio.lock"
+flock -n 9 || { echo "Radio switch in progress" >&2; exit 1; }
+unit=skyspy-sdrpp.service
+decoder=skyspy-dump978-1
+listening() { [[ -n $(ss -Hlt 'sport = :5259') ]]; }
+running() { [[ $(docker inspect -f '{{.State.Running}}' "$decoder") == true ]]; }
+case ${1:-} in
+  sdrpp)
+    binary=$(command -v sdrpp)
+    if systemctl --user is-active --quiet "$unit" && listening; then exit 0; fi
+    if listening; then echo "Port 5259 already occupied" >&2; exit 1; fi
+    docker stop "$decoder"
+    restore() {
+      systemctl --user stop "$unit" || true
+      docker start "$decoder"
+    }
+    trap restore EXIT
+    systemd-run --user --collect --unit="$unit" "$binary" -s
+    for i in {1..30}; do
+      if systemctl --user is-active --quiet "$unit" && listening; then
+        trap - EXIT
+        echo "SDR++ ready on port 5259. Select the UAT serial."
+        exit 0
+      fi
+      sleep 0.5
+    done
+    echo "SDR++ failed to listen. Restoring UAT." >&2
+    exit 1 ;;
+  uat)
+    if systemctl --user is-active --quiet "$unit"; then systemctl --user stop "$unit"; fi
+    if listening; then echo "Stop the other SDR++ server first" >&2; exit 1; fi
+    docker start "$decoder"
+    sleep 3
+    running || { docker logs --tail 10 "$decoder"; exit 1; } ;;
+  status)
+    docker inspect -f '{{.Name}} {{.State.Status}}' skyspy-ultrafeeder-1 "$decoder"
+    ss -Hlt 'sport = :5259' ;;
+  *) echo "Usage: radio {uat|sdrpp|status}" >&2; exit 2 ;;
+esac

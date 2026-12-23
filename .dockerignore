@@ -4,3 +4,10 @@ node_modules/
 .pytest_cache/
 .DS_Store
 test-results/
+.git
+**/.env*
+**/.venv
+**/__pycache__
+**/*.sqlite3
+**/node_modules
+*.tar

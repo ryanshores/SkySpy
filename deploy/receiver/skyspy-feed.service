@@ -1,0 +1,12 @@
+[Unit]
+Description=SkySpy aircraft JSON for the mini
+
+[Service]
+EnvironmentFile=/srv/skyspy/receiver/feed.env
+ExecStart=/usr/bin/python3 /srv/skyspy/receiver/feed.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

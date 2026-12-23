@@ -1,0 +1,27 @@
+# Add to the Pi receiver deployment to enable a second RTL-SDR for UAT.
+services:
+  dump978:
+    image: ghcr.io/sdr-enthusiasts/docker-dump978:latest
+    restart: always
+    logging:
+      driver: journald
+    device_cgroup_rules:
+      - "c 189:* rwm"
+    environment:
+      TZ: ${TZ:-UTC}
+      DUMP978_RTLSDR_DEVICE: ${UAT_SDR_SERIAL:?Set UAT_SDR_SERIAL to the spare receiver serial}
+    volumes:
+      - type: bind
+        source: /dev/bus/usb
+        target: /dev/bus/usb
+        bind:
+          create_host_path: false
+    tmpfs:
+      - /run:exec,size=64M
+    networks:
+      - skyspy-network
+
+  ultrafeeder:
+    environment:
+      READSB_RTLSDR_DEVICE: ${ADSB_SDR_SERIAL:?Set ADSB_SDR_SERIAL to the 1090 MHz receiver serial}
+      ULTRAFEEDER_CONFIG: adsb,dump978,30978,uat_in;${ULTRAFEEDER_CONFIG:-}

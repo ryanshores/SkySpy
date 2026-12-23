@@ -111,8 +111,12 @@ class PollAircraftTaskTest(TestCase):
         # Mock sync_emit
         mock_sync_emit.return_value = True
 
-        # Execute task
-        poll_aircraft()
+        # Polling uses the same history writer as streaming.
+        with patch("skyspy.tasks.aircraft_stream._position_buffer") as buffer:
+            poll_aircraft()
+            positions = buffer.return_value.append.call_args.args[0]
+            self.assertEqual([ac["hex"] for ac in positions], ["A12345", "AE1234"])
+            self.assertTrue(all("_observed_at" in ac for ac in positions))
 
         # Verify HTTP request to feeder (may have additional calls for aircraft lookups)
         mock_httpx_get.assert_called()

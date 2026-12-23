@@ -868,6 +868,24 @@ ULTRAFEEDER_CONFIG=adsb,in.adsb.lol,30004,beast_reduce_plus_out,uuid=YOUR-STATIO
 
 Run the same `up -d` command to apply the change. Verify the station on [adsb.lol](https://www.adsb.lol/receiver) from the Pi's internet connection. This connector uploads receiver observations. SkySpy continues to read its positions from the Pi. Authenticated polling of the aggregated network requires separate SkySpy support.
 
+### Add a 978 MHz UAT receiver
+
+Connect a second RTL-SDR with an antenna suitable for 978 MHz. Set `ADSB_SDR_SERIAL` and `UAT_SDR_SERIAL` in `.env` to the distinct serial numbers of the 1090 MHz and 978 MHz receivers, respectively. Add `docker-compose.pi-uat.yml` as the last file in your existing Pi Compose command. For example:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.pi.yml -f docker-compose.pi-uat.yml up -d dump978 ultrafeeder
+```
+
+Ultrafeeder pulls UAT messages from `dump978` and includes UAT aircraft in the feed SkySpy already polls. Check `docker compose logs dump978` using the same Compose files to confirm the decoder opened the intended receiver.
+
+To borrow the spare receiver from a desktop running SDR++, install `rtl_tcp` on the Pi and run the radio switch helper over SSH. From a desktop terminal, run:
+
+```bash
+ssh -t -L 1234:127.0.0.1:1234 ryan@pi.local /srv/skyspy/pi-uat-radio sdrpp
+```
+
+Select **RTL-TCP** in SDR++ and use `127.0.0.1` and port `1234`. When finished, stop SDR++ playback and press Ctrl+C in the SSH terminal. The helper restores the decoder if it was running when you borrowed the receiver. You can also start an existing decoder with `ssh ryan@pi.local /srv/skyspy/pi-uat-radio uat`. This example assumes you copied `scripts/pi-uat-radio` to `/srv/skyspy/pi-uat-radio` and used the default Compose project name, `skyspy`.
+
 ### Prebuilt images and LAN access on the Pi
 
 Load or pull the ARM64 SkySpy image and the combined PostGIS and pgvector image on the Pi. Tag the database image `skyspy-postgres:pg16-postgis`. Set `SKYSPY_PI_IMAGE` in `.env` to the loaded SkySpy image tag, or tag the image `skyspy:pi`. The `docker-compose.pi-host.yml` overlay uses those images and publishes the web port on the Pi's IPv4 interfaces. Set `SKYSPY_PI_BIND_IP` to a specific address to select one interface. Keep `.env` on the Pi with its installation credentials.

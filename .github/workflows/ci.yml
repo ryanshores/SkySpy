@@ -115,7 +115,7 @@ jobs:
         with:
           context: ./docker/postgres
           push: true
-          tags: ghcr.io/cha0s-corp/skyspy-postgres:pg16-postgis
+          tags: ghcr.io/${{ github.repository_owner }}/skyspy-postgres:pg16-postgis
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -127,7 +127,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: ghcr.io/cha0s-corp/skyspy-postgres:pg16-postgis
+        image: ghcr.io/${{ github.repository_owner }}/skyspy-postgres:pg16-postgis
         credentials:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
@@ -221,7 +221,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: ghcr.io/cha0s-corp/skyspy-postgres:pg16-postgis
+        image: ghcr.io/${{ github.repository_owner }}/skyspy-postgres:pg16-postgis
         credentials:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
@@ -826,7 +826,7 @@ jobs:
       cancel-in-progress: false
     services:
       postgres:
-        image: ghcr.io/cha0s-corp/skyspy-postgres:pg16-postgis
+        image: ghcr.io/${{ github.repository_owner }}/skyspy-postgres:pg16-postgis
         credentials:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
@@ -1014,13 +1014,14 @@ jobs:
         id: meta
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}${{ matrix.image-suffix }}
+          flavor: latest=false
           tags: |
             type=ref,event=branch
             type=ref,event=pr
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=sha,prefix={{branch}}-
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=latest,enable=${{ matrix.image-suffix != '' && github.ref == 'refs/heads/main' }}
       - uses: docker/build-push-action@v6
         id: build
         with:
